@@ -1,0 +1,63 @@
+# Corona Blossom Vol.1 한글패치 인계 메모 (2026-11-30 UI 그림 반영)
+
+## 상태
+- 1편 대사 16개 파일 전체 번역 완료(4,891줄), patch3.xp3 빌드·되읽기 검증 후 게임 폴더에 반영.
+- 게임 안에서 언어를 **简体中文(중국어) 칸**으로 고르면 한국어가 나온다. (중국어 칸을 한국어로 교체한 방식)
+- 반영 파일: 게임 폴더\patch3.xp3 (26,430,759바이트, md5 06abbb8aa6e438535bf6038a2ca42d0e, UI 그림까지 한국어)
+- 이전 판(대사·글자 UI만): patch3_v1_dialog_only.xp3
+
+## patch3.xp3 구성
+- a01_01~a01_16.ks.scn: 중국어 칸 본문·이름·백로그를 한국어로 교체 (원래 해시 유지, 바뀐 바이트만 재암호화)
+- embfontlist.tjs: 思源黑体B → NanumGothic.ttf (기증 해시 0xcd7dd107)
+- NanumGothic.ttf (기증 해시 0x2483d71e)
+- syslangtext_cn.ini: 메뉴바·대화상자 문구 한국어 (기증 해시 0x51fcb3a7). 원본에 키가 빠져 있던 ErrorSaveSystemVars 줄도 채움
+- help_conf_cn.txt: 설정 화면 도움말 (기증 해시 0x22d09f8b)
+- help_file_cn.txt / help_voice_cn.txt: 저장·음성 화면 도움말 (원래 해시 재사용, 파일 전체가 앞 구역 안이고 원본보다 작게, UTF-8 BOM)
+- 기증 해시는 여러 파일이 같이 써도 됨(시험 확인). PNG들은 0x8fb400a9를 같이 씀.
+
+## UI 그림 (2026-11-30 추가)
+- 중국어 칸을 한국어로 쓰는 방식 유지. 언어 이름도 전부 "한국어"로: 설정 화면 언어 버튼(config_cn/config/config_jp), 언어 선택 화면(langselect), 언어 팝업 PNG, 일본어·영어 메뉴바(syslangtext_jp/en.ini의 _cn 항목)
+- pimg 11개(config_cn·config·config_jp·dialog_cn·file_common_cn·file_edit_cn·backlog·extra·information·title·langselect): 원래 해시·암호문 유지, 새 레이어 TLG5(LZSS 압축, native/libtlglzss.so)를 파일 끝에 붙이고 덩어리 위치/길이 배열 값만 제자리 수정
+  * 주의: 배열을 파일 끝으로 옮기면 게임이 시작 중 꺼짐(시험으로 확인). 배열 폭(2~3바이트) 안에 들어가야 함
+  * 레이어 폭 변경: config_cn 13334·13330 (奏 → 가나데) 42/36 → 72
+- PNG 10개(ecs100~104_cn 엔드카드 말풍선, ecs_logo_cn·ec_logo_cn 로고, warning2_cn 시작 경고, langsel_popup nm/ov): 기증 해시 0x8fb400a9 하나를 같이 씀
+  * warning2_cn: 원본이 깨져 있어 BG01作業場_昼_l 배경(깨끗)에 흰 막(0.658)을 씌워 다시 만들고 나눔스퀘어라운드로 글자 새로 씀(scripts/warning_ko.py)
+  * ec_logo_cn: 원본·일본어판 모두 깨져서 타이틀 로고(한국어)를 1.22배로 같은 자리에 둠
+- 빌드: python3 scripts/build_patch.py (안에서 build_ui.py 실행) / 검증: verify_patch.py, verify_ui.py, verify_ui_archive.py
+- 25MB 넘는 파일은 SendUserFile로 올린 뒤 fileUuid로 게임 폴더에 넣어야 함
+
+## UI 게임 화면 점검 (2026-11-30)
+- 타이틀 로고(코로나 블로섬/은하에서 온 선물), 설정 7개 탭 전부, 불러오기·저장 화면, 종료 확인 창, EXTRA, INFORMATION, 대사 기록 버튼 확인
+- 확인 못 한 것: 시작 경고·언어 선택 화면(첫 실행 때만 나오는 듯), 저장 편집 버튼(세이브가 없어 안 만듦), 엔드카드(엔딩 뒤)
+
+## 아직 남은 그림
+- SD 이벤트 그림의 손글씨 효과음(SD103b2_cn, SD103c_cn, sd103あるねc漫符1_cn, sd104d/e_cn, sd104アルネd漫符2_cn, sd104背景e_cn) — 중국어 그대로
+- EXTRA 화면 머리글의 "エクストラ"(공용 그림), ED_cn.wmv(엔딩 영상)
+- 메뉴 언어 표시가 일본어·영어 UI 모드에서 "한국어"로 바뀌었는지는 게임 안에서 안 봄(파일 되읽기로만 확인)
+
+## 다시 빌드하는 법
+1. 번역 수정: tr/ko/a01_XX.tsv (줄번호<TAB>한국어), UI는 tr/ui/*.py 실행해서 tr/ui/* 다시 생성
+2. python3 scripts/check_tr.py   (누락·%D 코드 개수·가나 섞임 검사)
+3. python3 scripts/build_patch.py  → build/patch3.xp3
+4. python3 scripts/verify_patch.py → TOTAL_PROBLEMS 확인
+
+## 검증 결과 (verify_patch.py)
+- 16개 파일 모두: 한국어 본문·백로그·이름이 번역본과 일치, 영어 칸 변화 0
+- 일본어 칸 변화 1줄: a01_03 169번 「……茱萸子…………。」 — 일본어·중국어가 같은 배열을 공유해서 일본어 모드에서도 한국어로 보임(한국어 모드에는 영향 없음)
+- 일본어=중국어이고 문장 부호만 다른 줄(「？」 등 58줄)은 원문 그대로 둠
+- UI 6개 파일 원본과 일치, 게임 폴더 파일 md5 일치
+
+## 게임 화면 점검 (2026-11-30)
+- 처음부터 끝까지 Ctrl 건너뛰기로 진행하며 a01_01·03·08·09·11·12·14·15·16 장면을 표본으로 확인: 대사·화자 이름·줄바꿈·하트 기호·≪≫ 정상, 엔딩 크레딧까지 멈춤 없이 진행
+- 대사 기록(백로그), 설정 화면 도움말, 저장·음성 화면 도움말, 글꼴 선택 창(나눔고딕 (한국어)), 문자 표시 샘플 정상
+- 메뉴바: 처음엔 화면/본문 언어/도구가 영어로 남아 있었음(중국어판 원본이 영어로 둔 항목) → 번역 추가해 재빌드, "파일(F) 화면(S) 본문 언어(L) 도구(T) 도움말(H)" 확인
+- 점검 중 Steam 도전 과제가 풀림(사용자 동의함)
+
+## 아직 안 한 것 / 알려진 한계
+- config_cn.func는 그림 레이어 배치 파일이라 손대지 않음.
+- 특수 XOR 위치를 모르기 때문에, 대사 파일 앞부분(64KB 안)에서 바뀐 바이트가 특수 위치와 겹치면 해당 바이트가 깨질 수 있음(확률 낮음, 시험판 a01_01은 정상).
+- help_file/help_voice는 원래 해시 재사용이라 앞 구역 특수 위치가 파일 안에 있으면 글자 1개가 깨질 수 있음(확률 약 3%).
+- KoreanPatch_work 폴더의 data.xp3.part*, patch.xp3.part* (약 1.4GB)는 분석용 임시 사본이라 지워도 됨.
+
+## 2·3편
+- 같은 방식(PSB 중국어 칸 교체)으로 갈 수 있을 것. 아카이브·키는 편마다 다시 확인.

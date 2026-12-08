@@ -1,0 +1,42 @@
+title
+	타이틀 화면으로 돌아갑니다
+back
+	이전 화면으로 돌아갑니다
+exit
+	게임을 종료합니다
+page1	page2	page3	page4	page5	page6	page7	page8	page9	page10	page11	page12	page13	page14	page15
+	페이지를 넘깁니다
+reset
+	모든 저장 데이터를 삭제합니다
+to_load
+	불러오기 화면으로 이동합니다
+to_quick
+	빠른 불러오기 화면으로 이동합니다
+to_save
+	저장 화면으로 이동합니다
+to_voice
+	즐겨찾기 음성 화면으로 이동합니다
+HELP_EDIT
+	이 저장 데이터를 편집합니다
+HELP_POP_COM
+	저장 데이터에 메모를 남깁니다
+HELP_POP_COPY
+	저장 데이터 복사
+HELP_POP_MOVE
+	저장 데이터 이동
+HELP_POP_DEL
+	저장 데이터 삭제
+HELP_LOAD
+	음성을 재생합니다
+HELP_COPY
+	복사할 곳을 골라 주세요
+HELP_MOVE
+	옮길 곳을 골라 주세요
+HELP_SAVE
+	음성을 여기에 저장합니다
+HELP_OVERWRITE
+	음성을 여기에 덮어써서 저장합니다
+WEAK_SAVE
+	음성을 여기에 저장합니다.
+WEAK_LOAD
+	즐겨찾기한 음성을 재생합니다
