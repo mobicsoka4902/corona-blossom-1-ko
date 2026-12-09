@@ -37,7 +37,8 @@ Frontwing이 만든 비주얼 노벨입니다. 선택지 없이 이야기를 따
 
 ## 설치
 
-1. [`patch/patch3.xp3`](patch/patch3.xp3)를 받습니다.
+1. [Releases](../../releases/latest)에서 `patch3.xp3`를 받습니다.
+   (저장소의 [`patch/patch3.xp3`](patch/patch3.xp3)와 같은 파일입니다.)
 2. 게임 폴더에 넣습니다.
    보통 `C:\Program Files (x86)\Steam\steamapps\common\Corona Blossom Vol.1 Gift From the Galaxy\`
    (`data.xp3`, `patch.xp3`, `patch2.xp3`가 있는 폴더)
