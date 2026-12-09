@@ -1,0 +1,139 @@
+
+//--------------------------------------------------------------
+// [비공식 한국어 패치] 한국어(ko)를 네 번째 언어로 추가
+//  - 언어 목록·메뉴·글꼴에 ko 추가
+//  - 대사: StorageData.getText 결과의 language 배열에 한국어 칸(ko_text.txt)을 덧붙임
+//  - 원래 일본어·영어·중국어 데이터는 건드리지 않음
+{
+	var tags = SystemConfig.multiLangLanguageTags;
+	if (tags.find("ko") < 0) tags.add("ko");
+	with (SystemConfig) {
+		var reset = .multiLangUpdateResetTags;
+		if (typeof reset == "Object" && reset instanceof "Array") { if (reset.find("ko") < 0) reset.add("ko"); }
+		else .multiLangUpdateResetTags = [ "ko" ];
+		if (typeof .multiLangMenuMap == "Object" && .multiLangMenuMap) .multiLangMenuMap.ko = "&Korean";
+		if (typeof .PlayLangAchievement == "Object" && .PlayLangAchievement instanceof "Array") {
+			while (.PlayLangAchievement.count < tags.count) .PlayLangAchievement.add("");
+		}
+	}
+	if (typeof global.MessageDefaultFontFaceMap == "Object" && MessageDefaultFontFaceMap)
+		MessageDefaultFontFaceMap.ko = "나눔고딕";
+	if (LanguageTags.find("ko") < 0) LanguageTags.add("ko");
+}
+
+// 언어 고르기 칸의 "한국어"/"中文" 이름표 그림: UI 언어에 맞는 pimg에서 가져옴 (conf_1display.func)
+function KoLabelPsd(base) {
+	switch (CurrentLanguageUITag) {
+	case "ko": return base + "_cn.pimg";        // 한국어 UI: 원본 중국어판에서 "中文"
+	case "cn": return base + "_ko.pimg";        // 중국어 UI: 한국어판에서 "한국어"
+	case "jp": return base + "_kolabel_jp.pimg";
+	}
+	return base + "_kolabel_en.pimg";
+}
+
+// 설정·첫 실행 언어 선택 화면의 언어 이름표
+//  UI 언어 그림(pimg)에는 이름표 레이어가 "中文" 하나뿐이라, 한국어판 pimg에서는 그 자리가 "한국어"임.
+//  그래서 ko 이름표(한국어 UI가 아닐 때)와 cn 이름표(한국어 UI일 때)는 다른 pimg에서 가져옴.
+global.KoLabelCache = %[];
+function KoLabelUi(storage) {
+	var key = storage + ":" + CurrentLanguageUITag;
+	var r = KoLabelCache[key];
+	if (r === void) {
+		try { r = uiloadParse(%[ storage:storage ]).result.language; } catch (e) { Debug.notice("ko label: " + e.message); r = null; }
+		KoLabelCache[key] = r;
+	}
+	return r;
+}
+addAfterInitCallback(function {
+	if (typeof global.CustomOption == "undefined") return;
+	objectHookInjection(%[ target:CustomOption, method:"internalCopyLanguageButton", func:function (orig, btn, lang, ui, reload = false) {
+		var ls = !!tf.LangSelect, uiko = CurrentLanguageUITag == "ko";
+		var alt = ls ? (lang == "ko") : ((lang == "ko" && !uiko) || (lang == "cn" && uiko));
+		var src = ui, st = "lang_" + lang;
+		if (alt) {
+			var a = KoLabelUi(ls ? "kolabel_ls.func" : "kolabel_conf.func");
+			if (a && ui) {
+				// 따로 읽은 정의는 요소 위치가 이름표 자체 위치라서, 원래 요소 기준 위치(ox/oy)로 바꿔 줌
+				var s = %[]; (Dictionary.assign incontextof s)(a.uistates.lang_alt);
+				s.ox = +s.ox + (+a.x - +ui.x);
+				s.oy = +s.oy + (+a.y - +ui.y);
+				ui.uistates[st] = s;
+			}
+		}
+		if (reload) btn.loadUIInfo(ui);
+		var cp = btn._copyButtonUIStates;
+		for (var i = 0; i < 6; i++) cp(i, src, void, st);
+	} ]);
+}, false);
+
+global.KoreanTextTable = void;
+function KoreanLoadTextTable() {
+	var map = %[], lines = [];
+	try { lines.load("ko_text.txt"); } catch (e) { Debug.notice("ko_text.txt load failed: " + e.message); return map; }
+	for (var i = 0, cnt = lines.count; i < cnt; i++) {
+		var f = ((string)lines[i]).split("\t",, false);
+		if (f.count < 6) continue;
+		var list = map[f[0]];
+		if (list === void) list = map[f[0]] = [];
+		list[+f[1]] = f;
+	}
+	return map;
+}
+function KoreanAddTitle(dic) {
+	// 장 제목 배열 [jp,en,cn] 뒤에 ko 칸(영어 제목) 추가. 원래 배열은 상수일 수 있어 새 배열로 바꿔 넣음
+	var title = dic.title;
+	if (typeof title != "Object" || !title) return;
+	if (title instanceof "Dictionary") {
+		if (typeof title[3] != "undefined" && title[3] !== void) return;
+		var t = %[]; (Dictionary.assign incontextof t)(title); t[3] = title[1];
+		try { dic.title = t; } catch {}
+	} else if (title instanceof "Array" && title.count == 3) {
+		var t = [];
+		for (var i = 0; i < 3; i++) t[i] = title[i];
+		t[3] = title[1];
+		try { dic.title = t; } catch {}
+	}
+}
+function KoreanPatchSceneMap(sd) {
+	if (typeof sd._koScenePatched != "undefined") return;
+	sd._koScenePatched = true;
+	try {
+		var a = []; a.assign(sd.sceneMap);
+		for (var i = 1; i < a.count; i += 2) {
+			var sc = a[i];
+			if (typeof sc == "Object" && sc && typeof sc.title != "undefined") KoreanAddTitle(sc);
+		}
+	} catch {}
+}
+objectHookInjection(%[ target:StorageData, method:"getText", func:function (orig, label, id, *) {
+	var r = orig(label, id, *);
+	try {
+		KoreanPatchSceneMap(this);
+		if (typeof r == "Object" && r && typeof r.language == "Object" && r.language && r.language.count == 3) {
+			if (KoreanTextTable === void) KoreanTextTable = KoreanLoadTextTable();
+			var list = KoreanTextTable[this.storage];
+			var f = list ? list[+id] : void;
+			if (f) {
+				var d = %[ text:f[3], searchtext:f[4], speechtext:f[5] ];
+				if (f[2] != "") d.disp = f[2];
+				r.language.add(d);
+			}
+		}
+		if (typeof r == "Object" && r && typeof r.title != "undefined") KoreanAddTitle(r);
+	} catch (e) { Debug.notice("ko getText hook: " + e.message); }
+	return r;
+} ]);
+
+// 화자 이름 글꼴: 한국어일 때는 한국어 본문 글꼴
+addAfterInitCallback(function {
+	try {
+		if (typeof global.OrigNameFontFace != "undefined" && typeof global.NameDefaultFontFace != "undefined") {
+			PreRenderFontEx.AddAlias(NameDefaultFontFace, function {
+				var tag = CurrentLanguageTag;
+				if (tag == "ko") return MessageDefaultFontFaceMap.ko;
+				return tag == "cn" ? "*CN-NAME*" : OrigNameFontFace;
+			} incontextof global);
+		}
+	} catch (e) { Debug.notice("ko name font: " + e.message); }
+}, false);
+//--------------------------------------------------------------

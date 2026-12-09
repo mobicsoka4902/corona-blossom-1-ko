@@ -1,0 +1,38 @@
+
+global.KoTreeLog = false;
+function KoComp(c, lay, ox, oy, depth) {
+	if (!lay.visible || depth > 12) return;
+	var x = ox + lay.left, y = oy + lay.top;
+	try { if (lay.hasImage && lay.opacity > 0) c.operateRect(x, y, lay, 0, 0, lay.width, lay.height, omAlpha, lay.opacity); } catch(e) { if (KoTreeLog) KoL("comp err " + lay.name + " " + e.message); }
+	if (KoTreeLog) KoL("  ".repeat(depth) + lay.name + " " + lay.left + "," + lay.top + " " + lay.width + "x" + lay.height + " img=" + lay.hasImage + " abs=" + lay.absolute + " op=" + lay.opacity + " type=" + lay.type);
+	var kids = []; kids.assign(lay.children);
+	kids.sort(function(a,b){ return a.absolute < b.absolute; }, true);
+	for (var i = 0; i < kids.count; i++) if (kids[i] !== c) KoComp(c, kids[i], x, y, depth+1);
+}
+function KoShot(name) {
+	try {
+		var p = kag.fore.base;
+		var c = new Layer(kag, p);
+		c.visible = false;
+		c.setImageSize(p.width, p.height);
+		c.fillRect(0, 0, p.width, p.height, 0xff000000);
+		KoComp(c, p, -p.left, -p.top, 0);
+		c.saveLayerImage(System.exePath + "kodbg_" + name + ".bmp", "bmp");
+		invalidate c;
+		KoL("shot " + name);
+	} catch(e) { KoL("shot err " + name + " " + e.message); }
+}
+global.KoStep = 0;
+global.KoSteps = [];
+function KoTick() {
+	var s = KoStep++;
+	if (s < KoSteps.count) {
+		try { KoSteps[s](); } catch(e) { KoL("step " + s + " err " + e.message); }
+	} else { KoTimerObj.enabled = false; KoL("steps done"); }
+}
+addAfterInitCallback(function {
+	global.KoTimerObj = new Timer(KoTick, "");
+	KoTimerObj.interval = 4000;
+	KoTimerObj.enabled = true;
+	KoL("timer started");
+}, false);

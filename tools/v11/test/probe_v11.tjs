@@ -1,0 +1,26 @@
+function KoSetUI(n) { SetUILanguageType(n); KoL("ui -> " + CurrentLanguageUITag); }
+KoSteps.add(function { SetUILanguageType(3); SetLanguageType(3); kag.process("title.ks", "*start"); KoL("tags " + KoDump(LanguageTags)); });
+KoSteps.add(function { KoShot("t_ko"); KoL("menu " + GetSysLangText("textLanguageMenuItem_ko") + " / " + GetSysLangText("textLanguageMenuItem_cn")); });
+KoSteps.add(function { kag.process("title.ks", "*option"); });
+KoSteps.add(function { Current.page = 0; kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_ko"); });
+KoSteps.add(function { kag.process("custom.ks", "*langsel_ui"); });
+KoSteps.add(function { KoShot("p_ko"); });
+KoSteps.add(function { kag.process("custom.ks", "*langsel_ui_cancel"); });
+KoSteps.add(function { KoSetUI(2); kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_cn"); });
+KoSteps.add(function { KoSetUI(0); kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_jp"); });
+KoSteps.add(function { KoSetUI(1); kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_en"); });
+KoSteps.add(function { KoSetUI(2); kag.process("title.ks", "*start"); });
+KoSteps.add(function { KoShot("t_cn"); });
+KoSteps.add(function { KoSetUI(3); kag.process("custom.ks", "*information"); });
+KoSteps.add(function { KoShot("i_ko"); });
+KoSteps.add(function { kag.process("title.ks", "*extra"); });
+KoSteps.add(function { KoShot("e_ko"); });
+KoSteps.add(function { KoSetUI(2); tf.LangSelect = true; kag.process("title.ks", "*option"); });
+KoSteps.add(function { KoShot("l_cn"); });
+KoSteps.add(function { KoSetUI(3); kag.process("title.ks", "*option"); });
+KoSteps.add(function { KoShot("l_ko"); delete tf.LangSelect; });
+KoSteps.add(function { SetUILanguageType(2); SetLanguageType(2); kag.saveSystemVariables(); KoL("restored ui=" + SystemConfig.uiLanguageType + " lt=" + kag.languageType); });

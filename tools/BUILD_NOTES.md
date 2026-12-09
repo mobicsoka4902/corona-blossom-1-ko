@@ -1,3 +1,38 @@
+# v1.1.0 (2026-12-09) — 한국어를 네 번째 언어(ko)로
+
+v1.0.0은 중국어 칸을 한국어로 바꿨지만, v1.1.0은 언어 목록에 ko를 새로 넣는다. 중국어·일본어·영어 파일은 손대지 않음.
+빌드: `tools/v11/build_v11.py` (경로는 `tools/v11/common.py` 맨 위 설명). 결과물은 저장소 빌드와 시험 빌드가 바이트까지 같음(MD5 ea8e0a2dc1b265e7463e8fe8ac863337).
+
+## 방식
+- `multilang.tjs`(평문 스크립트)에 `tools/v11/ko_core.tjs`를 끼워 넣음
+  - `SystemConfig.multiLangLanguageTags`/`LanguageTags`에 "ko" 추가, 글꼴 `MessageDefaultFontFaceMap.ko = "나눔고딕"`
+  - 대사: `StorageData.getText` 훅. 결과의 `language` 배열(jp,en,cn)에 ko 칸을 덧붙임. 한국어는 `ko_text.txt`(파일, 번호=대사 순서+1, 화자, 본문, 검색, 읽기)
+  - 장 제목 `title` 배열은 상수라 새 배열로 바꿔 넣음(`add`/`assign` 쓰면 안 됨, assign은 키·값 쌍이 됨)
+  - 설정·첫 실행 언어 선택 화면의 언어 이름표: pimg마다 이름표 레이어가 "中文" 하나뿐이라, `CustomOption.internalCopyLanguageButton` 훅에서
+    ko 이름표(한국어 UI가 아닐 때)와 cn 이름표(한국어 UI일 때)를 `kolabel_conf.func`/`kolabel_ls.func`로 다른 pimg에서 읽어 옴.
+    따로 읽은 정의는 위치 기준이 달라 ox/oy를 원래 요소 기준으로 고침. Dictionary는 `(Dictionary.assign incontextof d)(src)`로 복사
+  - 같은 .func 안에서 psd를 바꿔 같은 요소(@language)에 상태를 더하면 요소가 통째로 깨짐(이름표 전부 빈칸) → 위 훅 방식으로 바꿈
+- UI 그림: `GetUIFile("x.pimg")`가 `x_ko.pimg`를 찾음. backlog/extra/information/title .func 첫 줄을 `psd,&GetUIFile(...)`로 바꾸고
+  `LangSel("cn")` 줄을 `LangSel("ko")`로 하나씩 더 둠. pimg는 v1.0.0에서 한국어로 만든 것을 `_ko` 이름으로(원래 해시 그대로) 다시 씀
+- 엔진은 파일 해시를 검사하지 않으므로, 아무 파일 바이트나 같은 해시로 다른 이름에 넣어도 됨(v1 pimg → *_ko.pimg)
+- 그림 이름 바꾸기 표 `imagenamemap.txt`, 언어 팝업 `langsel_popup.csv`, 메뉴 문구 `syslangtext_ko.ini`(+ jp/en/cn에 ko 항목), 도움말 `help_*_ko.txt`
+- 글꼴: `embfontlist.tjs`에 새 묶음 "NanumGothic-OFL.txt" → 나눔고딕(NanumGothic.ttf). 라이선스 파일도 같이 넣음
+- EXTRA 머리글: extra_ko.pimg의 중국어 그룹 title 레이어(11882)만 "엑스트라"로 바꿈(TLG5 raw 블록, 파일 끝에 붙임)
+- 효과음 겹침 그림 2장(images/v11, `draw_images.py`). 글자가 박힌 CG(sd104d/e)와 포스터는 원본 그림 복원 품질이 낮아 일본어 그대로 둠
+- 엔딩 영상: `movie.ks`가 cn만 ED_cn을 쓰므로 ko는 원본 ED.wmv(제작진 크레디트, 가사 자막 없음)
+
+## 원본 텍스트 읽기
+- 특수 XOR 때문에 복호한 원본에 글자가 1~2개 깨지는 파일이 있음. 게임 엔진으로 직접 읽어 비교해서 `common.py`의 FIX 표로 고침
+  - 방법: 원본 암호문을 원래 해시 그대로 다른 이름(kosrc_…)으로 patch4.xp3에 넣고, TJS에서 `Array.load` → `save`로 저장 (`test/` 참고)
+- `archive.xp3>파일` 경로는 이 엔진에서 아카이브를 가리지 않음(가장 나중 것이 읽힘)
+
+## 게임 안 시험 (tools/v11/test)
+- `KO_PROBE=test/probe_all.tjs python -X utf8 build_v11.py patch4.xp3 --test` → 게임 폴더에 patch4.xp3로 넣고 실행
+- 시험 스크립트는 4초마다 한 단계씩 실행(화면 전환 → `kag.fore.base` 아래 레이어를 합성해 BMP 저장), 기록은 게임 폴더 kodbg_log.txt
+- 시험이 언어 설정을 바꾸면 끝에 반드시 `SetUILanguageType(2); SetLanguageType(2); kag.saveSystemVariables()`로 되돌릴 것
+  (ko(3)로 저장된 채 v1.0.0으로 돌아가면 언어 번호가 맞지 않음)
+- 패널(INFORMATION, 언어 팝업)은 이 합성 방식으로 찍히지 않음
+
 # Corona Blossom Vol.1 한글패치 인계 메모 (2026-11-30 UI 그림 반영)
 
 ## 상태

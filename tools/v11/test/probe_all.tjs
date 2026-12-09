@@ -1,0 +1,90 @@
+
+//==== KO DEBUG ====
+global.KoLogLines = [];
+function KoL(s) { KoLogLines.add((string)s); try { KoLogLines.save(System.exePath + "kodbg_log.txt"); } catch {} }
+function KoDump(v, depth = 0) {
+	if (depth > 6) return "...";
+	var t = typeof v;
+	if (t == "void") return "void";
+	if (t == "String") return '"' + v + '"';
+	if (t != "Object") return (string)v;
+	if (v === null) return "null";
+	try {
+		if (v instanceof "Array") {
+			var r = [];
+			for (var i = 0; i < v.count && i < 40; i++) r.add(KoDump(v[i], depth+1));
+			return "[" + r.join(", ") + (v.count > 40 ? ", ...(" + v.count + ")" : "") + "]";
+		}
+		if (v instanceof "Dictionary") {
+			var a = []; a.assign(v); var r = [];
+			for (var i = 0; i < a.count && i < 120; i += 2) r.add(a[i] + ":" + KoDump(a[i+1], depth+1));
+			return "%[" + r.join(", ") + "]";
+		}
+		if (v instanceof "Function") return "<function>";
+	} catch(e) { return "<err " + e.message + ">"; }
+	return "<object>";
+}
+
+global.KoTreeLog = false;
+function KoComp(c, lay, ox, oy, depth) {
+	if (!lay.visible || depth > 12) return;
+	var x = ox + lay.left, y = oy + lay.top;
+	try { if (lay.hasImage && lay.opacity > 0) c.operateRect(x, y, lay, 0, 0, lay.width, lay.height, omAlpha, lay.opacity); } catch(e) { if (KoTreeLog) KoL("comp err " + lay.name + " " + e.message); }
+	if (KoTreeLog) KoL("  ".repeat(depth) + lay.name + " " + lay.left + "," + lay.top + " " + lay.width + "x" + lay.height + " img=" + lay.hasImage + " abs=" + lay.absolute + " op=" + lay.opacity + " type=" + lay.type);
+	var kids = []; kids.assign(lay.children);
+	kids.sort(function(a,b){ return a.absolute < b.absolute; }, true);
+	for (var i = 0; i < kids.count; i++) if (kids[i] !== c) KoComp(c, kids[i], x, y, depth+1);
+}
+function KoShot(name) {
+	try {
+		var p = kag.fore.base;
+		var c = new Layer(kag, p);
+		c.visible = false;
+		c.setImageSize(p.width, p.height);
+		c.fillRect(0, 0, p.width, p.height, 0xff000000);
+		KoComp(c, p, -p.left, -p.top, 0);
+		c.saveLayerImage(System.exePath + "kodbg_" + name + ".bmp", "bmp");
+		invalidate c;
+		KoL("shot " + name);
+	} catch(e) { KoL("shot err " + name + " " + e.message); }
+}
+global.KoStep = 0;
+global.KoSteps = [];
+function KoTick() {
+	var s = KoStep++;
+	if (s < KoSteps.count) {
+		try { KoSteps[s](); } catch(e) { KoL("step " + s + " err " + e.message); }
+	} else { KoTimerObj.enabled = false; KoL("steps done"); }
+}
+addAfterInitCallback(function {
+	global.KoTimerObj = new Timer(KoTick, "");
+	KoTimerObj.interval = 4000;
+	KoTimerObj.enabled = true;
+	KoL("timer started");
+}, false);
+function KoSetUI(n) { SetUILanguageType(n); KoL("ui -> " + CurrentLanguageUITag); }
+KoSteps.add(function { SetUILanguageType(3); SetLanguageType(3); kag.process("title.ks", "*start"); KoL("tags " + KoDump(LanguageTags)); });
+KoSteps.add(function { KoShot("t_ko"); KoL("menu " + GetSysLangText("textLanguageMenuItem_ko") + " / " + GetSysLangText("textLanguageMenuItem_cn")); });
+KoSteps.add(function { kag.process("title.ks", "*option"); });
+KoSteps.add(function { Current.page = 0; kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_ko"); });
+KoSteps.add(function { kag.process("custom.ks", "*langsel_ui"); });
+KoSteps.add(function { KoShot("p_ko"); });
+KoSteps.add(function { kag.process("custom.ks", "*langsel_ui_cancel"); });
+KoSteps.add(function { KoSetUI(2); kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_cn"); });
+KoSteps.add(function { KoSetUI(0); kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_jp"); });
+KoSteps.add(function { KoSetUI(1); kag.process("option.ks", "*page"); });
+KoSteps.add(function { KoShot("c_en"); });
+KoSteps.add(function { KoSetUI(2); kag.process("title.ks", "*start"); });
+KoSteps.add(function { KoShot("t_cn"); });
+KoSteps.add(function { KoSetUI(3); kag.process("custom.ks", "*information"); });
+KoSteps.add(function { KoShot("i_ko"); });
+KoSteps.add(function { kag.process("title.ks", "*extra"); });
+KoSteps.add(function { KoShot("e_ko"); });
+KoSteps.add(function { KoSetUI(2); tf.LangSelect = true; kag.process("title.ks", "*option"); });
+KoSteps.add(function { KoShot("l_cn"); });
+KoSteps.add(function { KoSetUI(3); kag.process("title.ks", "*option"); });
+KoSteps.add(function { KoShot("l_ko"); delete tf.LangSelect; });
+KoSteps.add(function { SetUILanguageType(2); SetLanguageType(2); kag.saveSystemVariables(); KoL("restored ui=" + SystemConfig.uiLanguageType + " lt=" + kag.languageType); });

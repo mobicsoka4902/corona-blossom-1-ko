@@ -1,0 +1,26 @@
+
+//==== KO DEBUG ====
+global.KoLogLines = [];
+function KoL(s) { KoLogLines.add((string)s); try { KoLogLines.save(System.exePath + "kodbg_log.txt"); } catch {} }
+function KoDump(v, depth = 0) {
+	if (depth > 6) return "...";
+	var t = typeof v;
+	if (t == "void") return "void";
+	if (t == "String") return '"' + v + '"';
+	if (t != "Object") return (string)v;
+	if (v === null) return "null";
+	try {
+		if (v instanceof "Array") {
+			var r = [];
+			for (var i = 0; i < v.count && i < 40; i++) r.add(KoDump(v[i], depth+1));
+			return "[" + r.join(", ") + (v.count > 40 ? ", ...(" + v.count + ")" : "") + "]";
+		}
+		if (v instanceof "Dictionary") {
+			var a = []; a.assign(v); var r = [];
+			for (var i = 0; i < a.count && i < 120; i += 2) r.add(a[i] + ":" + KoDump(a[i+1], depth+1));
+			return "%[" + r.join(", ") + "]";
+		}
+		if (v instanceof "Function") return "<function>";
+	} catch(e) { return "<err " + e.message + ">"; }
+	return "<object>";
+}
