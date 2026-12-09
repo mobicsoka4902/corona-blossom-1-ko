@@ -75,9 +75,9 @@ im = src('imagenamemap.txt')
 add = []
 for l in im.split('\r\n'):
     m = re.match(r'([^\t]+)\t(\S+)_cn\t(CurrentLanguage(?:UI)?Tag)=="cn"$', l)
-    if m and (not m.group(1).startswith('sd') or m.group(1) in ('sd103あるねc漫符1', 'sd104アルネd漫符2')):
+    if m:
         add.append(f'{m.group(1)}\t{m.group(2)}_ko\t{m.group(3)}=="ko"')
-assert len(add) == 10, add
+assert len(add) == 15, add
 im = im.rstrip('\r\n') + '\r\n# [비공식 한국어 패치]\r\n' + '\r\n'.join(add) + '\r\n'
 add_text('imagenamemap.txt', im, 2)
 pop = src('langsel_popup.csv')
@@ -149,10 +149,14 @@ for new, old in [('config_ko.pimg', 'config_cn.pimg'), ('dialog_ko.pimg', 'dialo
     files.append((new, raw, h))
 
 
-# 8) SD 효과음 그림(겹쳐 그리는 2장만. 효과음이 박힌 CG·포스터는 일본어 원본 그대로)
+# 8) SD 이벤트 그림: 효과음 겹침 그림 2장 + 글자가 박힌 CG 5장(images/v11, draw_images.py / draw_cg.py)
 SD = IMG
-for fn in ('sd103あるねc漫符1_ko.png', 'sd104アルネd漫符2_ko.png'):
-    d, h = enc_donor(open(os.path.join(SD, fn), 'rb').read(), 3); files.append((fn, d, h))
+for fn in ('sd103あるねc漫符1_ko.png', 'sd104アルネd漫符2_ko.png', 'sd103b2_ko.png', 'sd103c_ko.png',
+           'sd104d_ko.png', 'sd104e_ko.png', 'sd104背景e_ko.png'):
+    fp = os.path.join(SD, fn)
+    # 원본 CG 거의 그대로인 그림 5장은 저장소에 넣지 않음: draw_cg.py로 게임 원본에서 만들어 둘 것
+    assert os.path.exists(fp), fn + ' 없음: python -X utf8 tools/v11/draw_cg.py <원본 그림 폴더> 먼저 실행'
+    d, h = enc_donor(open(fp, 'rb').read(), 3); files.append((fn, d, h))
 
 # 시험용: v1.0.0이 바꾼 원본 파일을 patch4에서 원래대로
 if TEST:
